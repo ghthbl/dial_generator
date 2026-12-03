@@ -233,16 +233,16 @@
       <label class="checkbox-row"><input id="manualDiameterMode" type="checkbox" /> Extended manual diameter</label>
       <div class="row"><label for="manualDiameter">Diameter in mm</label><input id="manualDiameter" type="number" min="5" max="39.8" step="0.01" value="33" disabled /></div>
       <div class="note">Artwork follows diameter. Movement geometry stays in mm. Manual range: 5–39.8 mm; the fixed 40 mm sheet limits larger dials.</div>
-      <label for="crownPosition" class="note">Crown position (rotates movement and feet)</label>
+      <label for="crownPosition" class="note">Crown position (rotates movement, feet and date)</label>
       <select id="crownPosition">
         <option value="90">3H — 90°</option><option value="114">3.8H — 114°</option><option value="120">4H — 120°</option><option value="180">6H — 180°</option><option value="270">9H — 270°</option><option value="0">12H — 0°</option><option value="custom">Custom angle</option>
       </select>
       <div class="row"><label for="crownAngle">Crown angle clockwise from 12H</label><input id="crownAngle" type="number" min="0" max="360" step="0.1" value="90" disabled /></div>
-      <label for="datePosition" class="note">Date aperture position (calendar disc must match)</label>
-      <select id="datePosition">
-        <option value="180" selected>6 o’clock</option><option value="90">3 o’clock</option><option value="none">No date aperture</option><option value="follow">Follow movement / crown rotation</option><option value="270">9H</option><option value="0">12H</option><option value="135">4:30H</option><option value="custom">Custom angle</option>
+      <label for="datePosition" class="note">Date aperture (movement preset)</label>
+      <select id="datePosition" aria-describedby="datePresetDetails">
+        <option value="none">No date aperture</option>
       </select>
-      <div class="row"><label for="dateAngle">Date angle clockwise from 12H</label><input id="dateAngle" type="number" min="0" max="360" step="0.1" value="180" disabled /></div>
+      <div id="datePresetDetails" class="note"></div>
       <label class="checkbox-row"><input id="openHeartEnabled" type="checkbox" /> Add open-heart aperture</label>
       <div class="field-grid">
         <label>Heart X from arbor (mm)<input id="heartX" type="number" min="-18" max="18" step="0.001" value="-7.4" /></label>
@@ -254,7 +254,7 @@
         <summary>Calibrate movement interface (mm)</summary>
         <div class="field-grid">
           <label>Center hole Ø<input id="centerHoleDiameter" type="number" min="0.5" max="5" step="0.01" value="2" /></label>
-          <label>Foot Ø<input id="footDiameter" type="number" min="0.2" max="1.5" step="0.01" value="0.75" /></label>
+          <label>Foot Ø<input id="footDiameter" type="number" min="0.2" max="1.5" step="0.001" value="0.75" /></label>
           <label>Foot 1 X<input id="foot1X" type="number" min="-18" max="18" step="0.001" value="-11.6" /></label>
           <label>Foot 1 Y<input id="foot1Y" type="number" min="-18" max="18" step="0.001" value="3.78" /></label>
           <label>Foot 2 X<input id="foot2X" type="number" min="-18" max="18" step="0.001" value="11.6" /></label>
@@ -333,26 +333,8 @@
     <!-- 3. SELLITA SW200 DATE WINDOW & DIAL FINISH -->
     <div class="section">
       <div class="section-title">
-        <span>3. Date Window &amp; Dial Finish</span>
+        <span>3. Dial Finish &amp; Date Frame</span>
       </div>
-      <div class="row">
-        <label for="dateInner">Date Inner Radial Edge from Center:</label>
-        <span class="val-badge" id="dateInnerVal">8.85 mm</span>
-      </div>
-      <input type="range" id="dateInner" min="5" max="15" step="0.01" value="8.85" />
-
-      <div class="row">
-        <label for="dateWidth">Date Tangential Width (6H width):</label>
-        <span class="val-badge" id="dateWidthVal">2.00 mm</span>
-      </div>
-      <input type="range" id="dateWidth" min="1" max="4" step="0.01" value="2.00" />
-
-      <div class="row">
-        <label for="dateHeight">Date Radial Height (6H height):</label>
-        <span class="val-badge" id="dateHeightVal">2.70 mm</span>
-      </div>
-      <input type="range" id="dateHeight" min="1" max="4" step="0.01" value="2.70" />
-
       <div id="legacyFinish" class="section-fields" hidden>
       <div class="row">
         <label for="dialFinish">Dial Variant (Layer 1 &amp; 3):</label>
@@ -560,30 +542,37 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 const INKSCAPE_NS = 'http://www.inkscape.org/namespaces/inkscape';
 const NUMBER_RE = /[-+]?(?:\d*\.\d+|\d+\.?\d*)(?:e[-+]?\d+)?/gi;
 const SW200_DIAL_SOURCE = 'https://www.sellita.ch/scripts/calibres/images/DocTec_SW200-1_7.pdf#page=21';
-const SW_SOURCE = 'https://sellita.ch/images/documents/Catalogue2020_FR.pdf';
 const TMI_SOURCE = 'https://www.timemodule.com/upload/category/24/spec_sheet/NH35_SS.pdf';
 const MIYOTA9_SOURCE = 'https://miyotamovement.com/uploads/product/product_C0gp6HBJ5yn8VSLoQl.pdf';
 const MIYOTA8_SOURCE = 'https://miyotamovement.com/uploads/product/product_e1LVWPzublqQIDFgYh.pdf';
+// Presets are listed in default order and use millimetres with the crown at 3H.
+const datePreset = (angle, inner, w, h) => ({angle, inner, w, h});
 const MOVEMENTS = {
-  sw210: { label: 'Sellita SW210-1 — manual winding', family: 'swiss', diameter: 33, hole: 2, feet: [[-11.60,3.78],[11.60,-3.78]], foot: .75, date: [8.85,2,2.70], dateAngle: 180, fittings: [1.50,.90], source: 'https://sellita.ch/index.php/en/movements', note: 'Hand-wound SW210, using the specified SW200 dial interface. The 6H date requires the matching calendar disc. Alternative feet are references, not four simultaneous drill instructions.' },
-  sw200: { label: 'Sellita SW200-1 — Podvig project specification', family: 'swiss', diameter: 33, hole: 2, feet: [[-11.60,3.78],[11.60,-3.78]], foot: .75, date: [8.85,2,2.70], dateAngle: 180, alternateDateAngles: [90], fittings: [1.50,.90], source: SW200_DIAL_SOURCE, note: 'Preserves the supplied Podvig interface. Use a matching calendar disc for the chosen window: 6H (project default) or 3H (Sellita rectangular drawing). Alternative 90° feet are reference geometry, not an instruction to drill all four.' },
-  sw300: { label: 'Sellita SW300-1 — slim automatic / date', family: 'swiss', diameter: 33, hole: 2, feet: [[-11.60,3.78],[11.60,-3.78]], foot: .75, date: [8.85,2,2.70], dateAngle: 90, fittings: [1.50,.90], source: 'https://sellita.ch/scripts/calibres/images/DocTec_SW300-1.pdf', note: 'Separate SW300 profile. These dial-foot and rectangular aperture dimensions agree with the SW300 drawing; case, stem and hand-stack heights must still be engineered separately.' },
-  sellitaCustom: { label: 'Other Sellita — custom interface / calibrate', family: 'custom', diameter: 33, hole: 2, feet: [[-11.60,3.78],[11.60,-3.78]], foot: .75, date: [8.85,2,2.70], dateAngle: 90, fittings: [1.50,.90], source: 'https://sellita.ch/index.php/en/movements', unverified: true, note: 'Custom Sellita starting template. Enter the exact calibre’s centre hole, feet, date and any open-heart geometry. SW200 defaults are not a compatibility claim for other Sellita movements.' },
-  sw260: { label: 'Sellita SW260-1 — shared project dial template', family: 'swiss', diameter: 33, hole: 2, feet: [[-11.60,3.78],[11.60,-3.78]], foot: .75, date: [8.85,2,2.70], dateAngle: 180, fittings: [1.50,.90], source: SW_SOURCE, note: 'Project dial interface only: SW260-1 has SMALL SECONDS at 6H (6.4 mm offset). Layer 10 remains a central-seconds design preview; this is not a complete SW260 dial or handset blueprint.' },
-  nh35: { label: 'TMI NH35A — date', family: 'nh', diameter: 28.5, hole: 2.05, feet: [[9.672,-8.667],[-9.466,8.930]], foot: .64, date: [9.10,2,2.90], dateAngle: 90, fittings: [1.50,.90], source: TMI_SOURCE, note: 'NH35A Dial-1 drawing: 10.55 mm date centre, 2.90 mm radial × 2.00 mm tangential opening. Crown rotation does not reprint calendar numerals.' },
-  nh34: { label: 'TMI NH34A — GMT / date interface', family: 'nh', diameter: 28.5, hole: 2.88, feet: [[9.672,-8.667],[-9.466,8.930]], foot: .64, date: [9.10,2,2.90], dateAngle: 90, fittings: [1.50,.90], source: 'https://www.timemodule.com/upload/category/23/spec_sheet/NH34_SS.pdf', note: 'NH34A requires its larger 2.88 mm dial hole. This studio retains the three-hand artwork; a fourth GMT hand is not generated.' },
-  nh36: { label: 'TMI NH36A — date-only dial (day covered)', family: 'nh', diameter: 28.5, hole: 2.05, feet: [[9.672,-8.667],[-9.466,8.930]], foot: .64, date: [9.10,2,2.90], dateAngle: 90, fittings: [1.50,.90], source: 'https://www.timemodule.com/upload/category/25/spec_sheet/NH36_SS.pdf', note: 'Date-only layout; the day disc stays covered. Confirm the exact dial and calendar variant before manufacture.' },
-  nh37: { label: 'TMI NH37A — main dial interface', family: 'nh', diameter: 28.5, hole: 2.05, feet: [[9.672,-8.667],[-9.466,8.930]], foot: .64, date: [9.10,2,2.90], dateAngle: 90, fittings: [1.50,.90], source: 'https://www.timemodule.com/upload/category/26/spec_sheet/NH37_SS.pdf', note: 'Main dial interface only. The subsidiary 24-hour display is not generated; calibrate to the exact dial drawing.' },
-  nh38: { label: 'TMI NH38A — open heart / no date', family: 'nh', diameter: 28.5, hole: 2.05, feet: [[9.672,-8.667],[-9.466,8.930]], foot: .64, date: null, heart: [-6.827,.558,10], fittings: [1.50,.90], source: 'https://www.timemodule.com/upload/category/27/spec_sheet/NH38_SS.pdf', note: 'NH38A Dial drawing: maximum Ø10.00 mm open heart at (−6.827,+0.558) mm at a 3H crown. No calendar mechanism.' },
-  nh39: { label: 'TMI NH39A — open heart / main dial interface', family: 'nh', diameter: 28.5, hole: 2.05, feet: [[9.672,-8.667],[-9.466,8.930]], foot: .64, date: null, heart: [-6.827,.558,10], fittings: [1.50,.90], source: 'https://www.timemodule.com/upload/category/28/spec_sheet/NH39_SS.pdf', note: 'Open-heart main dial interface. The subsidiary 24-hour display is not generated; confirm its clearance separately.' },
-  nh25: { label: 'TMI NH25 — legacy family / calibrate', family: 'nh2', diameter: 28.5, hole: 2.05, feet: [[9.672,-8.667],[-9.466,8.930]], foot: .64, date: [9.10,2,2.90], dateAngle: 90, fittings: [1.50,.90], source: 'https://www.timemodule.com/en/download_support/', unverified: true, note: 'Legacy NH2x starting template inherited from NH35; NOT a verified NH25 drilling specification. Calibrate feet and aperture against your exact legacy drawing or part.' },
-  nh26: { label: 'TMI NH26 — legacy family / calibrate', family: 'nh2', diameter: 28.5, hole: 2.05, feet: [[9.672,-8.667],[-9.466,8.930]], foot: .64, date: [9.10,2,2.90], dateAngle: 90, fittings: [1.50,.90], source: 'https://www.timemodule.com/en/download_support/', unverified: true, note: 'Legacy date-only starting template inherited from NH35; day disc covered. NOT a verified NH26 drilling specification. Calibrate before manufacture.' },
-  miyota9015: { label: 'Miyota 9015 — premium 9-series / date', family: 'miyota9', diameter: 28.5, hole: 2, feet: [[-11.60,3.76],[11.85,-2.83]], foot: .70, date: [8.85,2,2.70], dateAngle: 90, fittings: [1.52,1], source: MIYOTA9_SOURCE, note: '9015-20A dial drawing. A 6H calendar variant exists, but requires the matching date disc; 9H/custom layouts require separate validation.' },
-  miyota9039: { label: 'Miyota 9039 — premium 9-series / no date', family: 'miyota9', diameter: 28.5, hole: 2, feet: [[-11.60,3.76],[11.85,-2.83]], foot: .70, date: null, fittings: [1.52,1], source: 'https://miyotamovement.com/uploads/product/product_wvsNLx6tfbemgQMaJP.pdf', note: '9039 has no date and no open-heart provision. A custom aperture is a design study, not evidence that the movement exposes a balance there.' },
-  miyota90s5: { label: 'Miyota 90S5 — premium 9-series / open heart', family: 'miyota9', diameter: 28.5, hole: 2, feet: [[-11.60,3.76],[11.85,-2.83]], foot: .70, date: null, heart: [7.40,4.70,8.60], fittings: [1.52,1], source: 'https://miyotamovement.com/uploads/product/product_fQKr6dC1qcPEJenVsR.pdf', note: '90S5 drawing: Ø8.60 mm open heart at (+7.40,+4.70) mm. Aperture rotates with crown orientation.' },
-  miyota8215: { label: 'Miyota 8215 — standard 8-series / date', family: 'miyota8', diameter: 28.5, hole: 2, feet: [[-9.87,-6],[9.32,6]], foot: .75, date: [8.85,2,2.70], dateAngle: 90, fittings: [1.52,1], source: MIYOTA8_SOURCE, note: '8215-33E dial drawing; feet differ from Miyota 9-series. Use the matching calendar disc for a 6H aperture.' },
-  miyota8205: { label: 'Miyota 8205 — 8-series date-only (day covered)', family: 'miyota8', diameter: 28.5, hole: 2, feet: [[-9.87,-6],[9.32,6]], foot: .75, date: [8.85,2,2.70], dateAngle: 90, fittings: [1.52,1], source: 'https://miyotamovement.com/uploads/product/product_IPGm1qWaQ3zUKMCHA8.pdf', note: '8205-3CE date-only layout. Day disc is covered; no day aperture is generated.' },
-  miyota82s0: { label: 'Miyota 82S0 — standard 8-series / open heart', family: 'miyota8', diameter: 28.5, hole: 2, feet: [[-9.87,-6],[9.32,6]], foot: .75, date: null, heart: [-7,-.70,9], fittings: [1.52,1], source: 'https://miyotamovement.com/uploads/product/product_fLUnS0DTbqcoxth1Vw.pdf', note: '82S0 drawing: Ø9.00 mm open heart at (−7.00,−0.70) mm at a 3H crown.' }
+  sw210: { label: 'Sellita SW210-1 a — manual winding / date', family: 'swiss', diameter: 33, hole: 2, feet: [[-11.60,3.78],[11.60,-3.78]], foot: .75, datePresets: [datePreset(180,8.85,2,2.70)], fittings: [1.50,.90], source: 'https://sellita.ch/index.php/en/movements', note: 'Hand-wound SW210-1 a with the project’s SW200-compatible 6H dial interface. Fit the corresponding calendar disc. Select No date aperture for the SW210-1 b dial. Alternative feet are references, not four simultaneous drill instructions.' },
+  sw200: { label: 'Sellita SW200-1 — Podvig project specification', family: 'swiss', diameter: 33, hole: 2, feet: [[-11.60,3.78],[11.60,-3.78]], foot: .75, datePresets: [datePreset(180,8.85,2,2.70), datePreset(90,8.85,2,2.70)], fittings: [1.50,.90], source: SW200_DIAL_SOURCE, note: 'Preserves the supplied Podvig interface. Use a matching calendar disc for the chosen window: 6H (project default) or 3H (Sellita rectangular drawing). Alternative 90° feet are reference geometry, not an instruction to drill all four.' },
+  sw300: { label: 'Sellita SW300-1 — slim automatic / date', family: 'swiss', diameter: 33, hole: 2, feet: [[-11.60,3.78],[11.60,-3.78]], foot: .75, datePresets: [datePreset(90,8.85,2,2.70)], fittings: [1.50,.90], source: 'https://sellita.ch/scripts/calibres/images/DocTec_SW300-1.pdf', note: 'Separate SW300 profile. These dial-foot and rectangular aperture dimensions agree with the SW300 drawing; case, stem and hand-stack heights must still be engineered separately.' },
+  sellitaCustom: { label: 'Other Sellita — custom interface / calibrate', family: 'custom', diameter: 33, hole: 2, feet: [[-11.60,3.78],[11.60,-3.78]], foot: .75, fittings: [1.50,.90], source: 'https://sellita.ch/index.php/en/movements', unverified: true, note: 'Custom Sellita starting template. Set the centre hole, feet and any open-heart geometry. Date aperture requires a calibre-specific preset. SW200 defaults are not a compatibility claim for other Sellita movements.' },
+  sw260: { label: 'Sellita SW260-1 — shared project dial template', family: 'swiss', diameter: 33, hole: 2, feet: [[-11.60,3.78],[11.60,-3.78]], foot: .75, datePresets: [datePreset(90,8.85,2,2.70)], fittings: [1.50,.90], source: 'https://www.sellita.ch/scripts/calibres/images/Brochure_technique-SW260-1_29.pdf#page=23', note: 'Project dial interface only: SW260-1 has SMALL SECONDS at 6H (6.4 mm offset). Layer 10 remains a central-seconds design preview; this is not a complete SW260 dial or handset blueprint.' },
+  nh35: { label: 'TMI NH35A — date', family: 'nh', diameter: 28.5, hole: 2.05, feet: [[9.672,-8.667],[-9.466,8.930]], foot: .64, datePresets: [datePreset(90,9.10,2,2.90)], fittings: [1.50,.90], source: TMI_SOURCE, note: 'NH35A Dial-1 drawing: 10.55 mm date centre, 2.90 mm radial × 2.00 mm tangential opening. Crown rotation does not reprint calendar numerals.' },
+  nh34: { label: 'TMI NH34A — GMT / date interface', family: 'nh', diameter: 28.5, hole: 2.88, feet: [[9.672,-8.667],[-9.466,8.930]], foot: .64, datePresets: [datePreset(90,9.10,2,2.90)], fittings: [1.50,.90], source: 'https://www.timemodule.com/upload/category/23/spec_sheet/NH34_SS.pdf', note: 'NH34A requires its larger 2.88 mm dial hole. This studio retains the three-hand artwork; a fourth GMT hand is not generated.' },
+  nh36: { label: 'TMI NH36A — date-only dial (day covered)', family: 'nh', diameter: 28.5, hole: 2.05, feet: [[9.672,-8.667],[-9.466,8.930]], foot: .64, datePresets: [datePreset(90,9.10,2,2.90)], fittings: [1.50,.90], source: 'https://www.timemodule.com/upload/category/25/spec_sheet/NH36_SS.pdf', note: 'Date-only layout; the day disc stays covered. Confirm the exact dial and calendar variant before manufacture.' },
+  nh37: { label: 'TMI NH37A — main dial interface', family: 'nh', diameter: 28.5, hole: 2.05, feet: [[9.672,-8.667],[-9.466,8.930]], foot: .64, datePresets: [datePreset(90,9.10,2,2.90)], fittings: [1.50,.90], source: 'https://www.timemodule.com/upload/category/26/spec_sheet/NH37_SS.pdf', note: 'Main dial interface only. The subsidiary 24-hour display is not generated; calibrate to the exact dial drawing.' },
+  nh38: { label: 'TMI NH38A — open heart / no date', family: 'nh', diameter: 28.5, hole: 2.05, feet: [[9.672,-8.667],[-9.466,8.930]], foot: .64, heart: [-6.827,.558,10], fittings: [1.50,.90], source: 'https://www.timemodule.com/upload/category/27/spec_sheet/NH38_SS.pdf', note: 'NH38A Dial drawing: maximum Ø10.00 mm open heart at (−6.827,+0.558) mm at a 3H crown. No calendar mechanism.' },
+  nh39: { label: 'TMI NH39A — open heart / main dial interface', family: 'nh', diameter: 28.5, hole: 2.05, feet: [[9.672,-8.667],[-9.466,8.930]], foot: .64, heart: [-6.827,.558,10], fittings: [1.50,.90], source: 'https://www.timemodule.com/upload/category/28/spec_sheet/NH39_SS.pdf', note: 'Open-heart main dial interface. The subsidiary 24-hour display is not generated; confirm its clearance separately.' },
+  nh25: { label: 'TMI NH25 — legacy family / calibrate', family: 'nh2', diameter: 28.5, hole: 2.05, feet: [[9.672,-8.667],[-9.466,8.930]], foot: .64, fittings: [1.50,.90], source: 'https://www.timemodule.com/en/download_support/', unverified: true, note: 'Legacy NH2x starting template inherited from NH35; NOT a verified NH25 drilling specification. Calibrate the feet against the exact drawing or part. No verified date preset is loaded.' },
+  nh26: { label: 'TMI NH26 — legacy family / calibrate', family: 'nh2', diameter: 28.5, hole: 2.05, feet: [[9.672,-8.667],[-9.466,8.930]], foot: .64, fittings: [1.50,.90], source: 'https://www.timemodule.com/en/download_support/', unverified: true, note: 'Legacy starting template inherited from NH35. Calibrate before manufacture. No verified date preset is loaded.' },
+  miyota9015: { label: 'Miyota 9015 — premium 9-series / date', family: 'miyota9', diameter: 28.5, hole: 2, feet: [[-11.60,3.76],[11.85,-2.83]], foot: .70, datePresets: [datePreset(90,8.85,2,2.70), datePreset(180,8.85,2,2.70)], fittings: [1.52,1], source: MIYOTA9_SOURCE, note: 'Use the 9015-20A for the 3H preset and the 9015-20Y for the 6H preset.' },
+  miyota9039: { label: 'Miyota 9039 — premium 9-series / no date', family: 'miyota9', diameter: 28.5, hole: 2, feet: [[-11.60,3.76],[11.85,-2.83]], foot: .70, fittings: [1.52,1], source: 'https://miyotamovement.com/uploads/product/product_wvsNLx6tfbemgQMaJP.pdf', note: '9039 has no date and no open-heart provision. A custom aperture is a design study, not evidence that the movement exposes a balance there.' },
+  miyota90s5: { label: 'Miyota 90S5 — premium 9-series / open heart', family: 'miyota9', diameter: 28.5, hole: 2, feet: [[-11.60,3.76],[11.85,-2.83]], foot: .70, heart: [7.40,4.70,8.60], fittings: [1.52,1], source: 'https://miyotamovement.com/uploads/product/product_fQKr6dC1qcPEJenVsR.pdf', note: '90S5 drawing: Ø8.60 mm open heart at (+7.40,+4.70) mm. Aperture rotates with crown orientation.' },
+  miyota8215: {
+    label: 'Miyota 8215 — standard 8-series / date', family: 'miyota8',
+    diameter: 28.5, hole: 2, feet: [[-7.065,-9.8],[2.165,11.855]], foot: .725,
+    datePresets: [datePreset(90,8.95,1.90,2.35), datePreset(180,8.95,1.90,2.35)], fittings: [1.52,1],
+    source: MIYOTA8_SOURCE,
+    note: 'Use the 8215-33E for the 3H preset and the rectangular 8215-36E for the 6H preset.'
+  },
+  miyota8205: { label: 'Miyota 8205 — 8-series date-only (day covered)', family: 'miyota8', diameter: 28.5, hole: 2, feet: [[-7.065,-9.8],[2.165,11.855]], foot: .725, datePresets: [datePreset(90,8.95,1.90,2.35)], fittings: [1.52,1], source: 'https://miyotamovement.com/uploads/product/product_IPGm1qWaQ3zUKMCHA8.pdf', note: 'Date-only project preset covers the day disc. It uses the 8215 aperture width and the outer edge shown in the 8205-3CE day/date drawing. Verify the selected disc before machining.' },
+  miyota82s0: { label: 'Miyota 82S0 — standard 8-series / open heart', family: 'miyota8', diameter: 28.5, hole: 2, feet: [[-9.87,-6],[9.32,6]], foot: .75, heart: [-7,-.70,9], fittings: [1.52,1], source: 'https://miyotamovement.com/uploads/product/product_fLUnS0DTbqcoxth1Vw.pdf', note: '82S0 drawing: Ø9.00 mm open heart at (−7.00,−0.70) mm at a 3H crown.' }
 };
 
 function polygonPath(points) {
@@ -639,17 +628,24 @@ function closedPodvigGlyphs() {
   ];
 }
 
+const normalizeAngle = angle => ((angle % 360) + 360) % 360;
+
 function movementGeometry(st) {
   const p=MOVEMENTS[st.movement], delta=st.crownAngle-90;
   const feet=st.feet.map(f=>rotatePoint([CX+f[0],CY+f[1]],delta));
   const altFeet=p.family==='swiss' ? st.feet.map(f=>rotatePoint([CX+f[0],CY+f[1]],delta+90)) : [];
-  const dateEnabled=st.datePosition!=='none';
-  const angle=st.datePosition==='follow' ? ((p.dateAngle??90)+delta+360)%360 : st.dateAngle;
-  const x=CX-st.dateWidth/2,y=CY+st.dateInner;
-  const dateCorners=[[x,y],[x+st.dateWidth,y],[x+st.dateWidth,y+st.dateHeight],[x,y+st.dateHeight]].map(v=>rotatePoint(v,angle-180));
+  const preset = (p.datePresets ?? []).find(item => String(item.angle) === st.datePosition);
+  let date = null;
+  if (preset) {
+    const angle = normalizeAngle(preset.angle + delta);
+    const {inner, w, h} = preset;
+    const x = CX - w / 2, y = CY + inner;
+    const corners = [[x,y],[x+w,y],[x+w,y+h],[x,y+h]].map(v => rotatePoint(v, angle-180));
+    date = {x, y, w, h, inner, angle, corners, path: polygonPath(corners)};
+  }
   const heartCenter=rotatePoint([CX+st.heartX,CY+st.heartY],delta);
   return {profile:p,scale:st.dialDiameter/33,dialR:st.dialDiameter/2,holeR:st.centerHoleDiameter/2,feet,altFeet,footR:st.footDiameter/2,
-    date:dateEnabled ? {x,y,w:st.dateWidth,h:st.dateHeight,angle,corners:dateCorners,path:polygonPath(dateCorners)} : null,
+    date,
     heart:st.openHeartEnabled ? {cx:heartCenter[0],cy:heartCenter[1],r:st.heartDiameter/2,path:ellipsePath(...heartCenter,st.heartDiameter/2,st.heartDiameter/2)} : null};
 }
 
@@ -679,12 +675,9 @@ function engineeringIssues(st,g=movementGeometry(st)) {
   }
   if(g.profile.unverified) warnings.push('This is an unverified starting template: calibrate against the exact movement.');
   if(st.movement==='sw260') warnings.push('SW260-1 uses small seconds; central seconds is a preserved design preview only.');
-  if(g.date && !g.profile.date) warnings.push('This movement has no date mechanism; the aperture is a custom design study.');
-  if(g.date && ![g.profile.dateAngle??90,...(g.profile.alternateDateAngles??[])].some(angle=>Math.abs(((g.date.angle-(angle+st.crownAngle-90)+540)%360)-180)<=.01)) warnings.push('Date position differs from the movement preset; a matching calendar disc / numeral orientation is required.');
-  if(Math.abs(st.crownAngle-90)>.01) warnings.push('Crown rotation moves the feet and balance; confirm calendar indexing and numeral orientation for this crown variant.');
+  if(g.date && Math.abs(st.crownAngle-90)>.01) warnings.push('Confirm calendar indexing and numeral orientation for the selected crown orientation.');
   if(g.heart && !g.profile.heart) warnings.push('No open-heart mechanism is specified for this calibre. Confirm that a balance is exposed at this location.');
   if(g.heart && g.profile.heart && [st.heartX,st.heartY,st.heartDiameter].some((v,i)=>Math.abs(v-g.profile.heart[i])>.001)) warnings.push('Open-heart aperture differs from the manufacturer preset.');
-  if(g.profile.date && [st.dateInner,st.dateWidth,st.dateHeight].some((v,i)=>Math.abs(v-g.profile.date[i])>.001)) warnings.push('Date dimensions differ from the movement preset.');
   if(st.centerHoleDiameter!==g.profile.hole || st.footDiameter!==g.profile.foot || st.feet.some((v,i)=>v.some((n,j)=>Math.abs(n-g.profile.feet[i][j])>.0001))) warnings.push('Movement hole / foot calibration has been edited.');
   return {errors:[...new Set(errors)],warnings:[...new Set(warnings)]};
 }
@@ -694,7 +687,7 @@ function markerGeometry(st,g=movementGeometry(st)) {
   for(const h of [1,2,3,4,5,7,8,9,10,11]) outer.push({id:`outer_pip_${outer.length+1}`,d:rotatedRectPath(CX,CY,14.40*s,15.25*s,.85*s,h*30)});
   outer.push({id:'outer_pip_11',d:rotatedRectPath(CX,CY,13.95*s,15.25*s,1.08*s,0)});
   const bottomDate=g.date && Math.abs(g.date.angle-180)<.01;
-  const in6=Math.max(12.05*s,bottomDate ? st.dateInner+st.dateHeight+.45 : 0);
+  const in6=Math.max(12.05*s,bottomDate ? g.date.inner+g.date.h+.45 : 0);
   if(in6<15.25*s-.05) inner.push({id:'hour_baton_1',d:rotatedRectPath(CX,CY,in6,15.25*s,1.08*s,180)});
   for(const h of [1,2,4,5,7,8,10,11]) inner.push({id:`hour_baton_${[1,2,4,5,7,8,10,11].indexOf(h)+2}`,d:rotatedRectPath(CX,CY,10.65*s,13.90*s,1.15*s,h*30)});
   const numerals=[STENCIL_12,STENCIL_3,STENCIL_9].map((d,i)=>({id:`numeral_${[12,3,9][i]}_stencil`,d:scaleArtworkPath(d,s)}));
@@ -882,7 +875,7 @@ function buildFeetMarkup(st,g) {
 }
 
 function buildDateMarkup(st,g) {
-  if(!g.date)return '<g id="date_window_frame_group" />';
+  if(!g.date)return '';
   const d=g.date,mid=rotatePoint([CX,d.y+d.h/2],d.angle-180);
   return `<g id="date_window_frame_group">
     <path id="date_disc_backing_preview" d="${d.path}" fill="#141518" />
@@ -1015,7 +1008,7 @@ function buildCompleteSVG(st) {
   doc.querySelector('title').textContent=`Podvig 02 Night Relay — ${fmt(st.dialDiameter)} mm — ${g.profile.label}`;
   doc.querySelector('desc').textContent=`1 SVG unit = 1 mm. Arbor (20.0000,20.0000). Artwork scale ${fmt(g.scale)}. Movement geometry remains unscaled. ${g.profile.note}`;
   const metadata=svgElement(doc,'metadata',{id:'engineering_metadata'});
-  metadata.textContent=JSON.stringify({version:3,units:'mm',movement:st.movement,dialDesign:st.currentDials?st.currentColor:'legacy-'+st.dialFinish,dialDiameter:fmt(st.dialDiameter),crownAngle:fmt(st.crownAngle),date:g.date?{angle:fmt(g.date.angle),inner:fmt(st.dateInner),tangential:fmt(st.dateWidth),radial:fmt(st.dateHeight)}:null,feet:g.feet.map(p=>p.map(fmt)),footDiameter:fmt(st.footDiameter),heart:g.heart?{cx:fmt(g.heart.cx),cy:fmt(g.heart.cy),r:fmt(g.heart.r)}:null,issues:engineeringIssues(st,g),source:g.profile.source});
+  metadata.textContent=JSON.stringify({version:3,units:'mm',movement:st.movement,dialDesign:st.currentDials?st.currentColor:'legacy-'+st.dialFinish,dialDiameter:fmt(st.dialDiameter),crownAngle:fmt(st.crownAngle),date:g.date?{angle:fmt(g.date.angle),inner:fmt(g.date.inner),tangential:fmt(g.date.w),radial:fmt(g.date.h)}:null,feet:g.feet.map(p=>p.map(fmt)),footDiameter:fmt(st.footDiameter),heart:g.heart?{cx:fmt(g.heart.cx),cy:fmt(g.heart.cy),r:fmt(g.heart.r)}:null,issues:engineeringIssues(st,g),source:g.profile.source});
   root.prepend(metadata);
   doc.querySelector('#layer1_dial_base').setAttributeNS(INKSCAPE_NS,'inkscape:label',`Layer 1: Dial Base (${st.dialDiameter.toFixed(2)} mm / ${st.movement})`);
   const plate=doc.querySelector('#dial_plate_33mm_cutout, #dial_plate_33mm_sandwich_cutout');
@@ -1067,8 +1060,6 @@ function buildCompleteSVG(st) {
       if(el.id.startsWith('drone_rotor_')||el.id.startsWith('drone_pin_'))el.setAttribute('r',fmt(Number(el.getAttribute('r'))*g.scale));
     }
   }
-  const dateGuide=doc.querySelector('#cad_verification_guides > rect');
-  if(dateGuide){if(!g.date)dateGuide.remove();else dateGuide.setAttribute('transform',`rotate(${fmt(g.date.angle-180)} 20.0000 20.0000)`);}
   if(st.currentDials)applyCurrentDial(doc,st,g,plate);
   if(st.cadOutlineMode)outlineStrokes(doc);
   return formatSVG(doc);
@@ -1108,7 +1099,7 @@ function factorySVG(st,plate) {
   if(issues.errors.length)throw new Error(issues.errors.join(' '));
   const doc=new DOMParser().parseFromString(`<svg xmlns="${SVG_NS}" xmlns:inkscape="${INKSCAPE_NS}" width="40mm" height="40mm" viewBox="0 0 40 40" version="1.1"/>`,'image/svg+xml'),root=doc.documentElement;
   const title=svgElement(doc,'title');title.textContent=`Podvig plate ${plate} — ${g.profile.label} — Ø${fmt(st.dialDiameter)} mm`;
-  const desc=svgElement(doc,'desc');desc.textContent=`1:1 mm. Dial front view. Crown ${fmt(st.crownAngle)} deg; date ${g.date?fmt(g.date.angle)+' deg, inner R '+fmt(st.dateInner)+', tangential '+fmt(st.dateWidth)+', radial '+fmt(st.dateHeight)+' mm':'none'}. Four registration targets; circle centreline Ø1.0000 mm, 2.0000 mm hairlines. ${g.profile.note} ${issues.warnings.join(' ')}`;
+  const desc=svgElement(doc,'desc');desc.textContent=`1:1 mm. Dial front view. Crown ${fmt(st.crownAngle)} deg; date ${g.date?fmt(g.date.angle)+' deg, inner R '+fmt(g.date.inner)+', tangential '+fmt(g.date.w)+', radial '+fmt(g.date.h)+' mm':'none'}. Four registration targets; circle centreline Ø1.0000 mm, 2.0000 mm hairlines. ${g.profile.note} ${issues.warnings.join(' ')}`;
   root.append(title,desc);
   function layer(id,label,attrs={}) {const el=svgElement(doc,'g',{id,...attrs});el.setAttributeNS(INKSCAPE_NS,'inkscape:groupmode','layer');el.setAttributeNS(INKSCAPE_NS,'inkscape:label',label);root.append(el);return el;}
   function path(parent,id,d,attrs={}) {parent.append(svgElement(doc,'path',{id,d,...attrs}));}
@@ -1159,8 +1150,6 @@ function factorySVG(st,plate) {
 function buildBaseSVG(state) {
   const geometry = movementGeometry(state);
   const dialR = geometry.dialR, holeR = geometry.holeR;
-  const dateW = state.dateWidth, dateH = state.dateHeight;
-  const dateX0 = CX - dateW / 2, dateY0 = CY + state.dateInner, dateY1 = dateY0 + dateH;
   const isDusk = state.lightMode === 'dusk';
   const lumeFill = isDusk ? 'url(#oldRadiumDuskGrad)' : 'url(#oldRadiumDayGrad)';
   const lumeFilter = isDusk ? ' filter="url(#lumeGlowFilter)"' : '';
@@ -1242,11 +1231,9 @@ function buildBaseSVG(state) {
       guidesSvg += `    <circle cx="${fmt(p1[0])}" cy="${fmt(p1[1])}" r="0.11" fill="#38bdf8" />\n`;
       guidesSvg += `    <circle cx="${fmt(p2[0])}" cy="${fmt(p2[1])}" r="0.11" fill="#38bdf8" />\n`;
     }
-    guidesSvg += `    <rect x="${fmt(dateX0)}" y="${fmt(dateY0)}" width="${fmt(dateW)}" height="${fmt(dateH)}" fill="none" stroke="#38bdf8" stroke-width="0.06" stroke-dasharray="0.2,0.15" />\n`;
+    if (geometry.date) guidesSvg += `    <path d="${geometry.date.path}" fill="none" stroke="#38bdf8" stroke-width="0.06" stroke-dasharray="0.2,0.15" />\n`;
     guidesSvg += `  </g>\n`;
   }
-
-  const dateMidY = (dateY0 + dateY1) / 2.0;
 
   return `<?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <svg
@@ -1258,7 +1245,7 @@ function buildBaseSVG(state) {
    version="1.1"
    id="podvig_sw200_dial_33mm_v2">
   <title>Podvig 02 Night Relay — 33mm Dial &amp; 3 Handset System (Sellita SW200 / SW260)</title>
-  <desc>1:1 Metric SVG (1 unit = 1.00 mm). Center (20,20). Date Window: R=${fmt(state.dateInner)}mm to ${fmt(state.dateInner + state.dateHeight)}mm (${fmt(dateW)}mm wide x ${fmt(dateH)}mm high). Hour-aligned 30/60 deg octagon with ${fmt(state.octGap)}mm centered radial gaps.</desc>
+  <desc />
 
   <defs>
     <radialGradient id="dialFlatMatteGrad" cx="20" cy="20" r="16.5" gradientUnits="userSpaceOnUse">
@@ -1548,6 +1535,7 @@ ${guidesSvg}
 
 // State, rendering and downloads share the same engineering geometry.
 let zeroPose = false;
+let omitDate = false;
 const byId = id => document.getElementById(id);
 const numeric = id => Number(byId(id).value);
 const initialControls = Object.fromEntries([...document.querySelectorAll('input,select')].map(el=>[el.id,{value:el.value,checked:el.checked}]));
@@ -1560,34 +1548,58 @@ function getCurrentState(overrides={}) {
     dialDiameter: numeric(byId('manualDiameterMode').checked?'manualDiameter':'dialDiameter'),
     crownAngle: crown==='custom'?numeric('crownAngle'):Number(crown),
     datePosition: date,
-    dateAngle: date==='custom'?numeric('dateAngle'):date==='none'||date==='follow'?180:Number(date),
     centerHoleDiameter:numeric('centerHoleDiameter'),footDiameter:numeric('footDiameter'),
     feet:[[numeric('foot1X'),numeric('foot1Y')],[numeric('foot2X'),numeric('foot2Y')]],
     openHeartEnabled:byId('openHeartEnabled').checked,heartX:numeric('heartX'),heartY:numeric('heartY'),heartDiameter:numeric('heartDiameter'),
     cadOutlineMode:byId('cadOutlineMode').checked,
     handset:byId('handsetSelect').value,showSeconds:byId('showSeconds').checked,timeMinutes:numeric('timeScrub'),
     octRadius:numeric('octRadius'),octGap:numeric('octGap'),octClipMethod:byId('octClipMethod').value,cardinalGaps:byId('cardinalGaps').value,showGuides:byId('showGuides').checked,
-    dateInner:numeric('dateInner'),dateWidth:numeric('dateWidth'),dateHeight:numeric('dateHeight'),dialFinish:byId('dialFinish').value,lightMode:byId('lightMode').value,
+    dialFinish:byId('dialFinish').value,lightMode:byId('lightMode').value,
     showDateFrame:byId('showDateFrame').checked,showDialFeet:byId('showDialFeet').checked,zeroPose
   },overrides);
 }
 
 function applyMovement(key) {
   const p=MOVEMENTS[key];byId('movementSelect').value=key;
-  for(const [id,value] of Object.entries({dialDiameter:p.diameter,manualDiameter:p.diameter,centerHoleDiameter:p.hole,footDiameter:p.foot,foot1X:p.feet[0][0],foot1Y:p.feet[0][1],foot2X:p.feet[1][0],foot2Y:p.feet[1][1],crownPosition:'90',crownAngle:90,datePosition:p.date?String(p.dateAngle):'none',dateAngle:p.dateAngle??90,dateInner:p.date?.[0]??8.85,dateWidth:p.date?.[1]??2,dateHeight:p.date?.[2]??2.7,heartX:p.heart?.[0]??-6.827,heartY:p.heart?.[1]??.558,heartDiameter:p.heart?.[2]??10}))byId(id).value=value;
+  for(const [id,value] of Object.entries({dialDiameter:p.diameter,manualDiameter:p.diameter,centerHoleDiameter:p.hole,footDiameter:p.foot,foot1X:p.feet[0][0],foot1Y:p.feet[0][1],foot2X:p.feet[1][0],foot2Y:p.feet[1][1],crownPosition:'90',crownAngle:90,heartX:p.heart?.[0]??-6.827,heartY:p.heart?.[1]??.558,heartDiameter:p.heart?.[2]??10}))byId(id).value=value;
+  loadDateOptions(p);
   byId('openHeartEnabled').checked=!!p.heart;
   byId('manualDiameterMode').checked=false;
+}
+
+function loadDateOptions(profile) {
+  const select = byId('datePosition');
+  const options = (profile.datePresets ?? []).map(preset =>
+    new Option('', String(preset.angle)));
+  select.replaceChildren(...options, new Option('No date aperture', 'none'));
+  select.value = omitDate ? 'none' : select.options[0].value;
+  select.disabled = options.length === 0;
+}
+
+function updateDateControls(st, g) {
+  const select = byId('datePosition');
+  for (const option of select.options) {
+    if (option.value === 'none') continue;
+    const angle = normalizeAngle(Number(option.value) + st.crownAngle - 90);
+    option.textContent = Number.isInteger(angle / 30)
+      ? `${angle / 30 || 12} o’clock`
+      : `${angle.toFixed(1)}° clockwise from 12`;
+  }
+  byId('showDateFrame').disabled = !g.date;
+  byId('datePresetDetails').textContent = g.date
+    ? `${g.date.w.toFixed(2)} × ${g.date.h.toFixed(2)} mm tangential × radial. Inner edge ${g.date.inner.toFixed(2)} mm from centre.`
+    : select.disabled ? 'This profile has no date aperture preset.' : '';
 }
 
 function updateStudio() {
   byId('manualDiameter').disabled=!byId('manualDiameterMode').checked;
   byId('dialDiameter').disabled=byId('manualDiameterMode').checked;
   byId('crownAngle').disabled=byId('crownPosition').value!=='custom';
-  byId('dateAngle').disabled=byId('datePosition').value!=='custom';
   for(const id of ['heartX','heartY','heartDiameter'])byId(id).disabled=!byId('openHeartEnabled').checked;
   const invalid=[...document.querySelectorAll('input[type="number"]')].filter(el=>!el.disabled&&!el.checkValidity());
   if(invalid.length){byId('engineeringStatus').textContent='Enter a valid number within the shown field limits.';byId('engineeringStatus').dataset.level='error';document.querySelectorAll('[id^="dl"]').forEach(b=>b.disabled=true);return;}
   const st=getCurrentState(),g=movementGeometry(st),issues=engineeringIssues(st,g);
+  updateDateControls(st,g);
   for(const id of ['legacyOctagon','legacyFinish','octagonTelemetry','dlFlatSvg','dlGradSvg','dlSandwichSvg'])byId(id).hidden=st.currentDials;
   for(const id of ['currentPalette','dlBlackSvg','dlWhiteSvg'])byId(id).hidden=!st.currentDials;
   byId('secondsLabel').textContent=st.currentDials?'Show Layer 10: Seconds Hand (Blue + Yellow Flag)':'Show Layer 10: Seconds Hand (Yellow + Silver Drone)';
@@ -1595,10 +1607,10 @@ function updateStudio() {
   byId('dlClicheA').textContent=st.currentDials?'Download Cliché A: Minute Track & Flag Masks SVG':'Download Cliché A: Octagon Track SVG';
   byId('dlClicheB').textContent=st.currentDials?'Download Cliché B: Hour Numerals, Wordmark & Date Frame SVG':'Download Cliché B: Minute Track, Wordmark & Date Frame SVG';
   byId('dlPlate0').textContent=st.currentDials?'Download Plate 0: Brass Blank SVG':'Download Plate 0: Brass Blank & Sandwich Laser Profile SVG';
-  for(const [id,value] of Object.entries({octRadiusVal:st.octRadius,octGapVal:st.octGap,dateInnerVal:st.dateInner,dateWidthVal:st.dateWidth,dateHeightVal:st.dateHeight,dialDiameterVal:st.dialDiameter}))byId(id).textContent=value.toFixed(2)+' mm';
+  for(const [id,value] of Object.entries({octRadiusVal:st.octRadius,octGapVal:st.octGap,dialDiameterVal:st.dialDiameter}))byId(id).textContent=value.toFixed(2)+' mm';
   if(Math.abs(g.scale-1)>.00001)byId('octRadiusVal').textContent=st.octRadius.toFixed(2)+' → '+(st.octRadius*g.scale).toFixed(2)+' mm';
   byId('telDiameter').textContent=st.dialDiameter.toFixed(2)+' mm';byId('telHole').textContent='Ø'+st.centerHoleDiameter.toFixed(2)+' mm';
-  byId('telDate').textContent=g.date?`${g.date.angle.toFixed(1)}° / R=${st.dateInner.toFixed(2)}..${(st.dateInner+st.dateHeight).toFixed(2)} mm (${st.dateWidth.toFixed(2)}×${st.dateHeight.toFixed(2)} mm)`:'No date aperture';
+  byId('telDate').textContent=g.date?`${g.date.angle.toFixed(1)}° / R=${g.date.inner.toFixed(2)}..${(g.date.inner+g.date.h).toFixed(2)} mm (${g.date.w.toFixed(2)}×${g.date.h.toFixed(2)} mm)`:'No date aperture';
   byId('telGap').textContent=`${st.octGap.toFixed(2)} mm @ 30°/60° rays`;
   byId('timeVal').textContent=st.zeroPose?'12:00 (0°)':`${Math.floor(st.timeMinutes/60)||12}:${String(st.timeMinutes%60).padStart(2,'0')}`;
   byId('telHands').textContent={set1:'Set 1: Classic Sword',set2:'Set 2: Center-Skewed Kite',set3:'Set 3: Tactical Rangefinder',all:'All 3 Handsets Active',none:'Hands Hidden'}[st.handset];
@@ -1641,7 +1653,7 @@ document.querySelectorAll('input,select').forEach(el=>el.addEventListener('input
   if(el.id==='movementSelect')applyMovement(el.value);
   if(el.id==='timeScrub')zeroPose=false;
   if(el.id==='crownPosition'&&el.value!=='custom')byId('crownAngle').value=el.value;
-  if(el.id==='datePosition'&&!['custom','none','follow'].includes(el.value))byId('dateAngle').value=el.value;
+  if(el.id==='datePosition')omitDate=el.value==='none';
   if(el.id==='dialDiameter')byId('manualDiameter').value=el.value;
   if(el.id==='manualDiameterMode'&&!el.checked){byId('dialDiameter').value=Math.min(35,Math.max(28.5,numeric('manualDiameter')));byId('manualDiameter').value=byId('dialDiameter').value;}
   updateStudio();
@@ -1650,7 +1662,7 @@ byId('pose1010Btn').addEventListener('click',()=>{zeroPose=false;byId('timeScrub
 byId('pose1200Btn').addEventListener('click',()=>{zeroPose=true;updateStudio();});
 byId('resetSpecsBtn').addEventListener('click',()=>{
   for(const [id,v] of Object.entries(initialControls))if(id!=='movementSelect'){byId(id).value=v.value;byId(id).checked=v.checked;}
-  zeroPose=false;applyMovement('sw200');updateStudio();
+  zeroPose=false;omitDate=false;applyMovement('sw200');updateStudio();
 });
 byId('dlCurrentSvg').addEventListener('click',()=>{const s=getCurrentState();downloadSVGFile(`podvig_${s.movement}_dial_${s.currentDials?s.currentColor:s.dialFinish}_${s.handset}.svg`);});
 byId('dlFlatSvg').addEventListener('click',()=>downloadSVGFile(`podvig_${getCurrentState().movement}_dial_flat_matte_10layers.svg`,{currentDials:false,dialFinish:'flat'}));

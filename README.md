@@ -10,7 +10,7 @@ The application is entirely inside [`index.html`](index.html). Open it directly 
 
 1. Open `index.html` or the Pages studio. The default is the current black Podvig dial for SW200-1. Choose **White dial** to switch colour. Uncheck **Use current black and white dials** for the original octagon artwork and its flat, fumé and sandwich options.
 2. Choose a movement and dial diameter. Selecting a movement loads its interface and nominal dial size.
-3. Choose **6 o’clock** or **3 o’clock** under Date aperture position. The current dial omits the hour numeral replaced by the date and keeps the preview date upright. The existing custom date, crown and open-heart controls are still available.
+3. Choose **6 o’clock** or **3 o’clock** under Date aperture position. The current dial omits the hour numeral replaced by the date and keeps the preview date upright. The list shows the selected movement’s fixed presets and **No date aperture**. Crown and open-heart controls remain available.
 4. Pick any of the three hour/minute handset designs and a pose. The current black dial uses silver hands, the current white dial uses dark hands, and both use a slim seconds hand with a blue and yellow flag counterweight. The legacy dials keep the original yellow needle and drone counterweight.
 5. Download a layered presentation SVG, a closed-outline CAD SVG, or an individual factory plate.
 
@@ -42,7 +42,7 @@ Changing diameter scales the artwork and hand silhouettes about the arbor. The o
 
 ## Sellita SW210 / SW200 project coordinates
 
-These are the preserved project defaults. The SW210 uses the same project dial interface as SW200. They are also retained as the original SW260 **dial template**, not as a complete SW260 mechanism drawing.
+These are the preserved SW200 project dimensions. The SW210-1 a shares the project’s 6H aperture. The SW260-1 uses its own 3H date preset and remains a partial dial template.
 
 | Feature | Relative to arbor (mm) | Absolute SVG coordinates / dimensions (mm) |
 |---|---|---|
@@ -88,8 +88,8 @@ Profiles are data in the `MOVEMENTS` object, separate from decoration generation
 | Miyota 9015 | 9-series date interface | Matching disc needed for a different date position |
 | Miyota 9039 | 9-series no-date interface | No native open heart |
 | Miyota 90S5 | 9-series open-heart interface | Manufacturer opening preset |
-| Miyota 8215 | 8-series date interface | Different feet from 9-series |
-| Miyota 8205 | 8-series date-only interface | Day disc remains covered |
+| Miyota 8215 | 8215-33E (3H) or rectangular 8215-36E (6H) | Shared feet and aperture dimensions across the two layouts |
+| Miyota 8205 | 8-series date-only project preset | Day disc covered. Verify the selected date disc before machining. |
 | Miyota 82S0 | 8-series open-heart interface | Manufacturer opening preset |
 
 Representative manufacturer dimensions encoded in these profiles:
@@ -100,26 +100,20 @@ Representative manufacturer dimensions encoded in these profiles:
 | NH35A, date portion used for NH36A/NH37A | (+9.6720, −8.6670) | (−9.4660, +8.9300) | 0.6400 | 2.0500 | 9.1000 / 2.0000 / 2.9000 |
 | NH34A, current Dial drawing | (+9.6720, −8.6670) | (−9.4660, +8.9300) | 0.6400 | 2.8800 | 9.1000 / 2.0000 / 2.9000 |
 | Miyota 9015 | (−11.6000, +3.7600) | (+11.8500, −2.8300) | 0.7000 | 2.0000 | 8.8500 / 2.0000 / 2.7000 |
-| Miyota 8215 / 8205 | (−9.8700, −6.0000) | (+9.3200, +6.0000) | 0.7500 | 2.0000 | 8.8500 / 2.0000 / 2.7000 |
+| Miyota 8215-33E / 8215-36E rectangular | (−7.0650, −9.8000) | (+2.1650, +11.8550) | 0.7250 | 2.0000 | 8.9500 / 1.9000 / 2.3500 |
+| Miyota 8205 date-only project preset | (−7.0650, −9.8000) | (+2.1650, +11.8550) | 0.7250 | 2.0000 | 8.9500 / 1.9000 / 2.3500 |
 
 Drawing revisions matter. TMI's current downloads can differ from older indexed drawings. The encoded NH35/NH34 figures above come from the downloaded **Dial-1 / Dial** drawings, with dimensions converted from their stated units. A foot diameter is nominal component geometry; machining clearance, welding procedure and drawing tolerances still need an explicit manufacturing decision.
 
-Use **Calibrate movement interface** to enter another centre hole and foot coordinates/diameter. The separate date and heart controls complete the editable interface. The generic Sellita and legacy NH2x options are useful starting points, but are labelled unverified because inherited coordinates cannot establish physical compatibility.
+Use **Calibrate movement interface** to enter another centre hole and foot coordinates/diameter. Use the heart controls to position its aperture. Date dimensions come from the selected preset. The generic Sellita and legacy NH2x options are useful starting points, but are labelled unverified because inherited coordinates cannot establish physical compatibility.
 
-### Crown and date are independent
+### Date presets and crown orientation
 
-For crown angle `c`, the movement rotates by `δ = c − 90°`:
+The date dropdown shows the rectangular layouts stored for the selected movement. **No date aperture** removes the cut, frame and preview numeral, and restores the hour numeral on the current dial. Profiles without a defined date layout offer only the no-date setting. Changing dial diameter preserves the aperture’s dimensions and coordinates. Changing crown orientation rotates the movement, feet and aperture about the same arbor.
 
-```text
-x′ = x cos δ − y sin δ
-y′ = x sin δ + y cos δ
-```
+Dimensions are listed as **tangential × radial**. For the SW200-1 project, the 6H preset opens 2.00 mm across the dial and 2.70 mm along its radius, starting 8.85 mm from the arbor. At 3H, the same dimensions give a 2.70 mm horizontal × 2.00 mm vertical cut. Each placement requires the matching calendar disc. Miyota publishes separate 3H and 6H calendar drawings for the [9015](https://miyotamovement.com/product/9015/) and [8215](https://miyotamovement.com/product/8215/).
 
-This rotates feet and the balance opening about (20,20). It does not rotate the printed hour numerals or the whole dial.
-
-The date selector offers **3H, 6H, 9H, 12H, 4:30H, no date, custom angle**, or **follow movement / crown rotation**. The date rectangle is constructed at 6H with its inner edge at the specified radius, then rotated by `dateAngle − 180°`. Thus “width” means tangential extent; “height” means radial extent, even at 3H.
-
-**An aperture can be drawn at an angle where the installed calendar disc cannot display an upright, centred numeral.** The studio reports differences from the preset. It does not claim to reindex a day wheel or change the printing on a date disc.
+The 8205 date-only project preset uses the 8215 rectangular dimensions and the outer edge shown in the [8205-3CE combined day/date drawing](https://miyotamovement.com/uploads/product/product_IPGm1qWaQ3zUKMCHA8.pdf). Verify alignment with the selected disc before machining.
 
 ### Open heart
 

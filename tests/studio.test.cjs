@@ -107,7 +107,7 @@ test('All legacy controls, handsets, poses and export buttons remain functional'
   set('showSeconds',true);w.document.getElementById('pose1200Btn').click();assert.equal(api.getCurrentState().zeroPose,true);
   set('timeScrub',123);assert.equal(api.getCurrentState().zeroPose,false);assert.match(w.document.querySelector('#timeVal').textContent,/2:03/);
   w.document.getElementById('pose1010Btn').click();assert.equal(api.getCurrentState().timeMinutes,609);
-  for(const id of ['octRadius','octGap','dateInner','dateWidth','dateHeight']){const old=w.document.getElementById(id).value;set(id,Number(old)+.05);assert.ok(w.document.getElementById(id+'Val').textContent.includes(Number(Number(old)+.05).toFixed(2)));set(id,old);}
+  for(const id of ['octRadius','octGap']){const old=w.document.getElementById(id).value;set(id,Number(old)+.05);assert.ok(w.document.getElementById(id+'Val').textContent.includes(Number(Number(old)+.05).toFixed(2)));set(id,old);}
   for(const finish of ['flat','gradient','sandwich'])set('dialFinish',finish);
   set('lightMode','dusk');assert.match(w.document.querySelector('#hour_baton_1').parentNode.getAttribute('filter'),/lumeGlowFilter/);
   set('showDateFrame',false);assert.equal(w.document.querySelector('#date_window_border').getAttribute('display'),'none');set('showDateFrame',true);
@@ -131,15 +131,69 @@ test('Diameter changes preserve movement geometry and physical print thickness',
   set('manualDiameterMode',false);assert.equal(api.getCurrentState().dialDiameter,35);
 });
 
-test('Crown rotation affects feet and open heart, independent of the aperture selector',()=>{
-  reset();const s=api.getCurrentState(),r=api.movementGeometry({...s,crownAngle:180});
-  near(r.feet[0][0],16.22);near(r.feet[0][1],8.4);assert.equal(r.date.angle,180);
-  const follow=api.movementGeometry({...s,datePosition:'follow',crownAngle:180});assert.equal(follow.date.angle,270);
-  for(const angle of [0,90,114,120,135,180,270,359.5]){
-    const d=api.movementGeometry({...s,datePosition:'custom',dateAngle:angle});near(Math.hypot(d.date.corners[0][0]-20,d.date.corners[0][1]-20),Math.hypot(1,8.85));
-    assert.ok(parse(api.factorySVG({...s,datePosition:'custom',dateAngle:angle},'B')));
+test('A fixed date preset rotates with its movement and No date removes it throughout export',()=>{
+  reset();
+  const st=api.getCurrentState(),base=api.movementGeometry(st);
+  for(const crownAngle of [0,90,114,120,180,270,359.5]){
+    const delta=crownAngle-90;
+    const rotated=api.movementGeometry({...st,crownAngle});
+    near(rotated.date.angle,(base.date.angle+delta+360)%360);
+    near(Math.hypot(rotated.date.corners[0][0]-20,rotated.date.corners[0][1]-20),Math.hypot(1,8.85));
+    assert.equal(rotated.date.w,2);
+    assert.equal(rotated.date.h,2.7);
   }
-  set('datePosition','none');assert.equal(w.document.querySelector('#date_window_border'),null);assert.equal(w.document.querySelector('#dial_date_cutout_6h_sw200'),null);
+  set('crownPosition','180');
+  assert.equal(w.document.querySelector('#datePosition option:checked').textContent,'9 o’clock');
+  const rotated=api.movementGeometry(api.getCurrentState());
+  near(rotated.feet[0][0],16.22);near(rotated.feet[0][1],8.4);
+  set('crownPosition','90');
+  set('datePosition','none');
+  const state=api.getCurrentState({showGuides:true}),dial=parse(api.buildCompleteSVG(state));
+  assert.equal(dial.querySelector('#date_window_frame_group, #dial_date_cutout_6h_sw200, #date_numeral_16_preview'),null);
+  assert.ok(dial.querySelector('#current_hour_6'));
+  assert.equal(dial.querySelector('#cad_verification_guides > path'),null);
+  assert.equal(parse(api.factorySVG(state,'B')).getElementById('date_window_border'),null);
+  assert.equal(parse(api.factorySVG(state,'0')).getElementById('blank_date_aperture'),null);
+  set('movementSelect','nh35');
+  assert.equal(api.getCurrentState().datePosition,'none');
+  set('datePosition','90');
+  assert.ok(api.movementGeometry(api.getCurrentState()).date);
+  reset();
+});
+
+test('Date options and cut dimensions are specific to the selected movement and fixed across dial sizes',()=>{
+  reset();
+  const dates = [
+    ['sw200','180',['180','90','none'],[8.85,2,2.7]],
+    ['sw200','90',['180','90','none'],[8.85,2,2.7]],
+    ['nh35','90',['90','none'],[9.1,2,2.9]],
+    ['miyota9015','180',['90','180','none'],[8.85,2,2.7]],
+    ['miyota8215','90',['90','180','none'],[8.95,1.9,2.35]],
+    ['miyota8215','180',['90','180','none'],[8.95,1.9,2.35]]
+  ];
+  for (const [movement,placement,options,dimensions] of dates) {
+    set('movementSelect',movement);
+    assert.deepEqual([...w.document.getElementById('datePosition').options].map(o=>o.value),options);
+    set('datePosition',placement);
+    const initial=api.movementGeometry(api.getCurrentState());
+    assert.deepEqual([initial.date.inner,initial.date.w,initial.date.h],dimensions);
+    for (const diameter of [29,31,35]) {
+      set('dialDiameter',diameter);
+      const st=api.getCurrentState({dateInner:1,dateWidth:5,dateHeight:7,dateAngle:40});
+      assert.equal(st.dialDiameter,diameter);
+      assert.deepEqual(api.movementGeometry(st).date,initial.date);
+      assert.equal(parse(api.factorySVG(st,'0')).getElementById('blank_date_aperture').getAttribute('d'),initial.date.path);
+    }
+  }
+  set('movementSelect','nh38');
+  assert.ok(w.document.getElementById('datePosition').disabled);
+  assert.equal(api.movementGeometry(api.getCurrentState({datePosition:'90'})).date,null);
+  set('movementSelect','nh25');
+  assert.ok(w.document.getElementById('datePosition').disabled);
+  set('movementSelect','sw200');
+  assert.equal(api.getCurrentState().datePosition,'180');
+  for(const id of ['dateInner','dateWidth','dateHeight','dateAngle'])assert.equal(w.document.getElementById(id),null);
+  reset();
 });
 
 test('Invalid mechanical intersections block exports without changing the metric scale',()=>{
