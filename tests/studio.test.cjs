@@ -269,6 +269,41 @@ test('Current black and white dials share geometry, change contrast, and retain 
   reset();
 });
 
+test('Shield option changes ten lume markers in the preview, CAD and factory mask',()=>{
+  reset();
+  const plotId = hour => 'current_lume_pip_' + hour;
+  const previewPath = id => w.document.getElementById(id).getAttribute('d');
+  const flagIds = ['current_dial_flag_blue','current_dial_flag_yellow'];
+  const fixedPaths = [plotId(6), ...flagIds].map(previewPath);
+  assert.equal(numbers(previewPath(plotId(1))).length, 8);
+
+  set('lumeMarkerShape', 'shield');
+  const cad = parse(api.buildCompleteSVG(api.getCurrentState({cadOutlineMode:true, currentColor:'white'})));
+  const mask = parse(api.factorySVG(api.getCurrentState(), 'C'));
+  for (const hour of [1,2,3,4,5,7,8,9,10,11]) {
+    const id = plotId(hour);
+    const d = previewPath(id);
+    const coords = numbers(d);
+    assert.equal(coords.length, 10, id);
+    assert.ok(d.endsWith('Z'), id);
+    const radii = [];
+    for (let i = 0; i < coords.length; i += 2) {
+      radii.push(Math.hypot(coords[i] - 20, coords[i + 1] - 20));
+    }
+    near(Math.min(...radii), 13.26);
+    assert.equal(cad.getElementById(id).firstElementChild.getAttribute('d'), d);
+    assert.equal(mask.getElementById(id).getAttribute('d'), d);
+  }
+  assert.deepEqual([plotId(6), ...flagIds].map(previewPath), fixedPaths);
+
+  set('useCurrentDials', false);
+  assert.ok(w.document.getElementById('currentLumeShape').hidden);
+  set('useCurrentDials', true);
+  assert.equal(api.getCurrentState().lumeMarkerShape, 'shield');
+  reset();
+  assert.equal(api.getCurrentState().lumeMarkerShape, 'square');
+});
+
 test('Moving the current dial date from 6 to 3 updates the numerals and matching factory layers',()=>{
   reset();let st=api.getCurrentState();
   const b6=parse(api.factorySVG(st,'B'));

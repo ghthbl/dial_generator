@@ -14,6 +14,8 @@ The application is entirely inside [`index.html`](index.html). Open it directly 
 4. Pick any of the three hour/minute handset designs and a pose. The current black dial uses silver hands, the current white dial uses dark hands, and both use a slim seconds hand with a blue and yellow flag counterweight. The legacy dials keep the original yellow needle and drone counterweight.
 5. Download a layered presentation SVG, a closed-outline CAD SVG, or an individual factory plate.
 
+On the current black and white dials, choose **Five-sided shield** under **Lume markers · 1–5, 7–11**. The shields point toward the dial centre and carry through to the Cliché C lume mask. Squares are the default.
+
 **Reset All to Spec** restores the current black dial, SW200-1, 6 o’clock date, and default handset settings.
 
 ## GitHub Pages
@@ -171,7 +173,7 @@ Both methods preserve the original top emblem opening and the selectable 6H / al
 |---:|---|
 | 1 | Dial base; centre/date/heart contours; sandwich construction; optional feet/crown references |
 | 2 | Metallic hexagon, vector `Подвиг` wordmark, date frame and date preview; octagon in legacy mode |
-| 3 | Arabic hour numerals, minute rail and numerals, square lume plots and blue/yellow 12H marker; original stencil numerals and batons in legacy mode |
+| 3 | Arabic hour numerals, minute rail and numerals, selectable square or shield lume plots and blue/yellow 12H marker; original stencil numerals and batons in legacy mode |
 | 4 | Set 1 hour hand — Classic Military Sword |
 | 5 | Set 1 minute hand — Classic Military Sword |
 | 6 | Set 2 hour hand — Center-Skewed Kite |
@@ -221,7 +223,7 @@ Each has four registration targets at **(3,3), (37,3), (37,37), (3,37)**. Target
 | Plate 0 | `podvig_plate0_brass_blank_sw200.svg` | Outer perimeter, centre/date/heart contours, active feet, alternate Swiss feet, applied-logo pins; sandwich cuts in legacy mode |
 | Cliché A | `podvig_cliche_A_octagon.svg` | Current minute rail, ticks and numerals, with separate blue and yellow ink masks for the 12H marker; octagon polygons in legacy mode |
 | Cliché B | `podvig_cliche_B_white_print.svg` | Current Arabic hour numerals, wordmark and optional date frame; original minute ticks, wordmark and optional date frame in legacy mode |
-| Cliché C | `podvig_cliche_C_lume_mask.svg` | Current square lume plots; stencil numerals, batons and pips in legacy mode |
+| Cliché C | `podvig_cliche_C_lume_mask.svg` | Current lume plots in the selected shape; stencil numerals, batons and pips in legacy mode |
 
 Other movements receive their own Plate 0 suffix. Cliché filenames are retained for compatibility. Cliché artwork is a black positive mask regardless of the intended ink or lume colour. The SVG description records the movement and date geometry.
 
