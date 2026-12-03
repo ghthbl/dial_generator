@@ -1,6 +1,6 @@
 # Podvig 02 Night Relay — Metric Dial & Handset Studio
 
-A self-contained parametric SVG workshop for the **39 × 47 mm Podvig watch case**. The current project uses a **hand-wound Sellita SW210-1**, with the specified **SW200-compatible Ø33.00 mm dial interface**. SW200 and SW300 have their own selectable profiles. The original SW260 project template is retained, with its small-seconds limitation identified explicitly.
+A self-contained parametric SVG workshop for the **39 × 47 mm Podvig watch case**. The current project defaults to the **automatic Sellita SW200-1**, with a **Ø33.00 mm dial** and a **rectangular date aperture at 6 o’clock**. SW210 and SW300 have their own selectable profiles. The original SW260 project template is retained, with its small-seconds limitation identified explicitly.
 
 **Studio:** [ghthbl.github.io/dial_generator](https://ghthbl.github.io/dial_generator/)
 
@@ -8,13 +8,13 @@ The application is entirely inside [`index.html`](index.html). Open it directly 
 
 ## Quick start
 
-1. Open `index.html` or the Pages studio. The default is the 33 mm SW210 Podvig design.
+1. Open `index.html` or the Pages studio. The default is the current black Podvig dial for SW200-1. Choose **White dial** to switch colour. Uncheck **Use current black and white dials** for the original octagon artwork and its flat, fumé and sandwich options.
 2. Choose a movement and dial diameter. Selecting a movement loads its interface and nominal dial size.
-3. Set the crown position, date position and optional open-heart aperture. Review the movement note and geometry status.
-4. Select a handset, pose, dial finish and lighting. The original octagon, date and visibility controls remain available.
+3. Choose **6 o’clock** or **3 o’clock** under Date aperture position. The current dial omits the hour numeral replaced by the date and keeps the preview date upright. The existing custom date, crown and open-heart controls are still available.
+4. Pick any of the three hour/minute handset designs and a pose. The current black dial uses silver hands, the current white dial uses dark hands, and both use a slim seconds hand with a blue and yellow flag counterweight. The legacy dials keep the original yellow needle and drone counterweight.
 5. Download a layered presentation SVG, a closed-outline CAD SVG, or an individual factory plate.
 
-**Reset All to Spec** restores the complete SW210 Podvig configuration, including the original 33 mm geometry and handset settings.
+**Reset All to Spec** restores the current black dial, SW200-1, 6 o’clock date, and default handset settings.
 
 ## GitHub Pages
 
@@ -56,10 +56,12 @@ These are the preserved project defaults. The SW210 uses the same project dial i
 | Foot 2, 3H orientation | (+11.6000, −3.7800) | (31.6000, 16.2200), Ø0.7500 |
 | Foot 1, alternative +90° | (−3.7800, −11.6000) | (16.2200, 8.4000), Ø0.7500 |
 | Foot 2, alternative +90° | (+3.7800, +11.6000) | (23.7800, 31.6000), Ø0.7500 |
-| Applied-logo locating pin 1 | (−0.5500, −8.2500) | (19.4500, 11.7500), Ø0.4000 |
-| Applied-logo locating pin 2 | (+0.5500, −8.2500) | (20.5500, 11.7500), Ø0.4000 |
+| Applied-logo locating pin 1 | (−0.5500, −7.2500) | (19.4500, 12.7500), Ø0.4000 |
+| Applied-logo locating pin 2 | (+0.5500, −7.2500) | (20.5500, 12.7500), Ø0.4000 |
 
-The white date-frame centreline is 0.10 mm outside the aperture. Its physical **0.15 mm** print weight extends another 0.075 mm on each side. The cut contour and the print frame are distinct geometries.
+The legacy design keeps the previous pin centres at Y = 11.7500 mm. Both placements retain the same physical pin pitch.
+
+The date-frame centreline is 0.10 mm outside the aperture. Its physical **0.15 mm** print weight extends another 0.075 mm on each side. The cut contour and the print frame are distinct geometries.
 
 **Alternative dial feet are reference choices.** Plate 0 contains the requested two Swiss foot orientations in separately named layers. Choose the correct pair before generating toolpaths; do not infer that four feet should be drilled or fitted simultaneously. Coordinates are front-view coordinates, not a mirrored back-view drilling jig.
 
@@ -71,8 +73,8 @@ Profiles are data in the `MOVEMENTS` object, separate from decoration generation
 
 | Profile | Interface offered | Scope |
 |---|---|---|
-| Sellita SW210-1 | Current Podvig / shared SW200 project interface | Default, manual winding |
-| Sellita SW200-1 | Preserved Podvig project interface | Automatic variant |
+| Sellita SW200-1 | Current Podvig dial interface | Default, automatic, date at 6 or 3 |
+| Sellita SW210-1 | Shared SW200 project interface | Manual winding |
 | Sellita SW300-1 | Separate slim automatic profile | Foot/aperture dimensions checked against the SW300 drawing |
 | Sellita SW260-1 | Original shared project template | Small-seconds layout still needs engineering |
 | Other Sellita | Editable starting interface | Calibrate against the exact calibre; not blanket Sellita compatibility |
@@ -174,19 +176,19 @@ Both methods preserve the original top emblem opening and the selectable 6H / al
 | Layer | Contents |
 |---:|---|
 | 1 | Dial base; centre/date/heart contours; sandwich construction; optional feet/crown references |
-| 2 | Hour-aligned octagon, metallic hexagon emblem, vector `Подвиг` wordmark, date print frame and date preview |
-| 3 | Minute ticks, 11 outer pips, eight inner batons plus 6H baton, stencil 12/3/9 |
+| 2 | Metallic hexagon, vector `Подвиг` wordmark, date frame and date preview; octagon in legacy mode |
+| 3 | Arabic hour numerals, minute rail and numerals, square lume plots and blue/yellow 12H marker; original stencil numerals and batons in legacy mode |
 | 4 | Set 1 hour hand — Classic Military Sword |
 | 5 | Set 1 minute hand — Classic Military Sword |
 | 6 | Set 2 hour hand — Center-Skewed Kite |
 | 7 | Set 2 minute hand — Center-Skewed Kite |
 | 8 | Set 3 hour hand — Tactical Rangefinder / Collimator |
 | 9 | Set 3 minute hand — Tactical Rangefinder / Collimator |
-| 10 | Yellow seconds needle and silver quadcopter counterweight |
+| 10 | Slim seconds needle and flag counterweight; yellow needle and drone counterweight in legacy mode |
 
 All ten groups retain `inkscape:groupmode="layer"`, stable IDs and descriptive labels. Every layered download contains all three handsets; the selected handset controls layer visibility. Feet, alternate sets and the seconds hand remain toggleable. Verification rays/calipers are an auxiliary preview group and are excluded from downloads.
 
-The three silver architectures preserve their original silhouettes, facets, bosses and lume insets. The seconds hand retains its yellow needle, silver arms/stem, rotor shrouds and four contrasting rotor pins.
+The three hour and minute handset designs preserve their original silhouettes, facets, bosses and lume insets. The two current dial palettes share the same vector artwork. Numerals and the wordmark are closed paths based on Liberation Sans outlines, with no font dependency.
 
 ## CAD closed-outline mode
 
@@ -222,22 +224,22 @@ Each has four registration targets at **(3,3), (37,3), (37,37), (3,37)**. Target
 
 | Export | Default filename | Contents |
 |---|---|---|
-| Plate 0 | `podvig_plate0_brass_blank_sw210.svg` | Mechanical outer perimeter, centre/date/heart contours, active feet, alternate Swiss feet reference layer, applied-logo pins and separate sandwich-cut layer |
-| Cliché A | `podvig_cliche_A_octagon.svg` | Closed octagon print polygons |
-| Cliché B | `podvig_cliche_B_white_print.svg` | 48 minute ticks, six closed wordmark glyphs and enabled date frame |
-| Cliché C | `podvig_cliche_C_lume_mask.svg` | Stencil 12/3/9, eight inner batons, 6H baton and 11 outer pips |
+| Plate 0 | `podvig_plate0_brass_blank_sw200.svg` | Outer perimeter, centre/date/heart contours, active feet, alternate Swiss feet, applied-logo pins; sandwich cuts in legacy mode |
+| Cliché A | `podvig_cliche_A_octagon.svg` | Current minute rail, ticks and numerals, with separate blue and yellow ink masks for the 12H marker; octagon polygons in legacy mode |
+| Cliché B | `podvig_cliche_B_white_print.svg` | Current Arabic hour numerals, wordmark and optional date frame; original minute ticks, wordmark and optional date frame in legacy mode |
+| Cliché C | `podvig_cliche_C_lume_mask.svg` | Current square lume plots; stencil numerals, batons and pips in legacy mode |
 
-Selecting SW200 gives the originally requested Plate 0 filename, **`podvig_plate0_brass_blank_sw200.svg`**. Other movements receive their own Plate 0 suffix. Cliché artwork is a black positive mask regardless of the intended ink/lume colour. The plate title/description records the movement and diameter; do not distinguish plates solely by filename when producing multiple designs.
+Other movements receive their own Plate 0 suffix. Cliché filenames are retained for compatibility. Cliché artwork is a black positive mask regardless of the intended ink or lume colour. The SVG description records the movement and date geometry.
 
-Plate 0 uses **`stroke="#000000" stroke-width="0.0500" fill="none"`** mechanical centreline contours. The 0.05 mm display stroke is **not laser kerf allowance**. Its sandwich layer contains 23 marker paths in the unobstructed default design. Overlapping marks are suppressed when apertures move. **Select the manufacturing layers deliberately**: registration marks, alternate feet and sandwich cuts are not all necessarily part of one cutting operation.
+Plate 0 uses **`stroke="#000000" stroke-width="0.0500" fill="none"`** mechanical centreline contours. The 0.05 mm display stroke is **not laser kerf allowance**. In legacy mode, its sandwich layer contains up to 23 marker paths. Overlapping marks are suppressed when apertures move. **Select the manufacturing layers deliberately**: registration marks, alternate feet and sandwich cuts are not all necessarily part of one cutting operation.
 
-Plate B respects **Show Printed White Frame** and the date/no-date setting. Factory exports are independent of handset visibility, lighting, finish preview and whether the live CAD checkbox is enabled. Apertures and marker suppression are shared with the preview.
+Plate B respects **Show Frame Around Date Window** and the date/no-date setting. Factory exports are independent of handset visibility, lighting, finish preview and whether the live CAD checkbox is enabled. Apertures and marker suppression are shared with the preview.
 
 Hand the toolmaker the required polarity, mirror direction, ink, etch depth, substrate thickness and kerf/clearance specification separately. The SVGs establish nominal planar geometry; they do not choose those process settings.
 
 ## Sources and engineering limits
 
-- [Sellita movement catalogue](https://sellita.ch/index.php/en/movements): movement families; SW210 is the user's current project selection.
+- [Sellita SW200-1 dial drawing, p. 21](https://www.sellita.ch/scripts/calibres/images/DocTec_SW200-1_7.pdf#page=21): the rectangular 3 o’clock aperture and movement interface. The project’s rectangular 6 o’clock aperture uses the same nominal radial/tangential dimensions, and needs a matching 6 o’clock calendar disc; it differs from the round 6 o’clock example on p. 22.
 - [Sellita SW300-1 technical documentation](https://sellita.ch/scripts/calibres/images/DocTec_SW300-1.pdf), *Indications for dial*: feet and rectangular date aperture.
 - [Sellita catalogue, SW260 entry](https://sellita.ch/images/documents/Catalogue2020_FR.pdf): small-seconds architecture.
 - TMI specification sheets: [NH34](https://www.timemodule.com/upload/category/23/spec_sheet/NH34_SS.pdf), [NH35](https://www.timemodule.com/upload/category/24/spec_sheet/NH35_SS.pdf), [NH36](https://www.timemodule.com/upload/category/25/spec_sheet/NH36_SS.pdf), [NH37](https://www.timemodule.com/upload/category/26/spec_sheet/NH37_SS.pdf), [NH38](https://www.timemodule.com/upload/category/27/spec_sheet/NH38_SS.pdf), [NH39](https://www.timemodule.com/upload/category/28/spec_sheet/NH39_SS.pdf).

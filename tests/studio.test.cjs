@@ -11,6 +11,7 @@ const layerCount=d=>[...d.querySelectorAll('g')].filter(g=>g.getAttribute('inksc
 const numbers=d=>(d.match(/[-+]?(?:\d*\.\d+|\d+\.?\d*)(?:e[-+]?\d+)?/gi)||[]).map(Number);
 const set=(id,value)=>{const el=w.document.getElementById(id);if(el.type==='checkbox')el.checked=value;else el.value=String(value);el.dispatchEvent(new w.Event('input',{bubbles:true}));};
 const reset=()=>w.document.getElementById('resetSpecsBtn').click();
+const legacy=()=>{reset();set('useCurrentDials',false);};
 before(()=>{
   const vc=new VirtualConsole();vc.on('jsdomError',e=>errors.push(e));
   dom=new JSDOM(html,{runScripts:'dangerously',url:'https://dial-studio.test/',virtualConsole:vc,beforeParse(win){
@@ -23,7 +24,7 @@ after(()=>{assert.equal(errors.length,0,errors.map(e=>e.message).join('\n'));dom
 test('Boot, single-file runtime, fixed 1:1 artboard and ten layers',()=>{
   assert.equal(w.document.querySelectorAll('#svgContainer svg').length,1);
   assert.equal(w.document.querySelectorAll('script[src],link[rel=stylesheet]').length,0);
-  const s=api.getCurrentState();assert.equal(s.movement,'sw210');
+  const s=api.getCurrentState();assert.equal(s.movement,'sw200');
   const d=parse(api.buildCompleteSVG(s)),svg=d.documentElement;
   assert.equal(svg.getAttribute('width'),'40mm');assert.equal(svg.getAttribute('height'),'40mm');assert.equal(svg.getAttribute('viewBox'),'0 0 40 40');assert.equal(layerCount(d),10);
   assert.equal(d.querySelector('#dial_outer_perimeter_33mm').getAttribute('r'),'16.5000');
@@ -54,7 +55,7 @@ test('Butt, square and round segment outlines have physical thickness and caps',
 });
 
 test('CAD checkbox updates the viewport synchronously and removes every painted stroke',()=>{
-  reset();set('cadOutlineMode',true);
+  legacy();set('showGuides',true);set('cadOutlineMode',true);
   const ray=w.document.querySelector('#cad_verification_guides > path');assert.ok(ray);assert.ok((ray.getAttribute('d').match(/M /g)||[]).length>2,'guide dashes remain separate closed outlines');
   set('cadOutlineMode',false);set('showGuides',false);assert.equal(w.document.querySelectorAll('#hour_aligned_octagon line').length,10);
   set('cadOutlineMode',true);
@@ -80,7 +81,7 @@ test('Six closed glyphs retain real counters and 0.18 mm default stems',()=>{
 });
 
 test('All factory plates have four black closed registration targets and no preview objects',()=>{
-  reset();const s=api.getCurrentState();
+  legacy();const s=api.getCurrentState();
   for(const plate of ['0','A','B','C']){
     const d=parse(api.factorySVG(s,plate));assert.equal(d.querySelectorAll('[id^=registration_target_]').length,4);
     for(const e of d.querySelectorAll('[fill],[stroke]'))for(const a of ['fill','stroke'])if(e.hasAttribute(a))assert.ok(['none','#000000'].includes(e.getAttribute(a)),e.outerHTML);
@@ -97,7 +98,7 @@ test('All factory plates have four black closed registration targets and no prev
 });
 
 test('All legacy controls, handsets, poses and export buttons remain functional',async()=>{
-  reset();
+  legacy();
   for(const setName of ['set1','set2','set3','all','none']){
     set('handsetSelect',setName);
     const pairs=['sword','kite','tactical'];pairs.forEach((name,i)=>{const el=w.document.querySelector(`[id^=layer${4+i*2}_]`);assert.equal(el.getAttribute('display'),setName==='all'||setName==='set'+(i+1)?'inline':'none');});
@@ -111,7 +112,7 @@ test('All legacy controls, handsets, poses and export buttons remain functional'
   set('lightMode','dusk');assert.match(w.document.querySelector('#hour_baton_1').parentNode.getAttribute('filter'),/lumeGlowFilter/);
   set('showDateFrame',false);assert.equal(w.document.querySelector('#date_window_border').getAttribute('display'),'none');set('showDateFrame',true);
   set('showDialFeet',true);assert.equal(w.document.querySelector('#sellita_sw200_dial_feet_ref').getAttribute('display'),'inline');
-  reset();downloads=[];
+  legacy();downloads=[];
   for(const id of ['dlCurrentSvg','dlFlatSvg','dlGradSvg','dlSandwichSvg','dl1200Svg','dlPlate0','dlClicheA','dlClicheB','dlClicheC'])w.document.getElementById(id).click();
   assert.equal(downloads.length,9);
   for(const d of downloads)assert.ok(parse(await d.blob.text()));
@@ -119,7 +120,7 @@ test('All legacy controls, handsets, poses and export buttons remain functional'
 });
 
 test('Diameter changes preserve movement geometry and physical print thickness',()=>{
-  reset();const s=api.getCurrentState(),base=api.movementGeometry(s);
+  legacy();const s=api.getCurrentState(),base=api.movementGeometry(s);
   for(const diameter of [26,28.5,35,38]){
     const st={...s,dialDiameter:diameter},g=api.movementGeometry(st);
     assert.deepEqual(g.feet,base.feet);assert.deepEqual(g.date,base.date);near(g.holeR,1);near(g.footR,.375);
@@ -170,4 +171,71 @@ test('Coordinates serialize with four decimals (arc flags and the fixed root vie
     for(const e of d.querySelectorAll('*'))for(const attr of ['x','y','x1','y1','x2','y2','cx','cy','r','rx','ry','stroke-width'])if(e.hasAttribute(attr)&&!e.getAttribute(attr).endsWith('%'))assert.match(e.getAttribute(attr),/^-?\d+\.\d{4}$/);
     for(const e of d.querySelectorAll('[transform]'))for(const n of e.getAttribute('transform').match(/[-+]?\d*\.?\d+/g)||[])assert.match(n,/-?\d+\.\d{4}/);
   }
+});
+
+test('Current black and white dials share geometry, change contrast, and retain all three handsets',async()=>{
+  reset();const st=api.getCurrentState();
+  assert.equal(st.movement,'sw200');assert.equal(st.currentDials,true);assert.equal(st.currentColor,'black');
+  assert.equal(w.document.getElementById('legacyFinish').hidden,true);
+  const black=parse(api.buildCompleteSVG({...st,handset:'all'}));
+  set('currentColor','white');
+  const white=parse(api.buildCompleteSVG({...api.getCurrentState(),handset:'all',cadOutlineMode:true}));
+  assert.equal(layerCount(white),10);
+  for(let i=4;i<=9;i++)assert.equal(white.querySelector(`[id^=layer${i}_]`).getAttribute('display'),'inline');
+  assert.equal(black.getElementById('current_hour_6'),null);
+  assert.equal(black.getElementById('hour_aligned_octagon'),null);
+  assert.equal(black.getElementById('silver_drone_counterweight'),null);
+  assert.equal(white.querySelectorAll('[id^=current_minute_tick_]').length,48);
+  assert.equal(white.querySelectorAll('[id^=current_minute_rail_]').length,12);
+  assert.equal(white.querySelectorAll('[id^=current_lume_pip_]').length,11);
+  for(const id of ['current_hour_3','current_podvig_wordmark','seconds_flag_needle','seconds_flag_blue','seconds_flag_yellow']) {
+    assert.equal(black.getElementById(id).getAttribute('d'),white.getElementById(id).getAttribute('d'),id);
+  }
+  assert.notEqual(black.getElementById('current_hour_3').getAttribute('fill'),white.getElementById('current_hour_3').getAttribute('fill'));
+  assert.notEqual(black.querySelector('#silverFacetLeft stop').getAttribute('stop-color'),white.querySelector('#silverFacetLeft stop').getAttribute('stop-color'));
+  assert.ok(white.querySelectorAll('path').length>0);
+  for(const e of white.querySelectorAll('[stroke]'))assert.equal(e.getAttribute('stroke'),'none');
+  for(const e of white.querySelectorAll('path'))assert.ok(e.getAttribute('d').trim().endsWith('Z'),e.id);
+  downloads=[];
+  for(const id of ['dlBlackSvg','dlWhiteSvg','dlCurrentSvg'])w.document.getElementById(id).click();
+  assert.deepEqual(downloads.map(d=>d.filename),['podvig_sw200_dial_black_10layers.svg','podvig_sw200_dial_white_10layers.svg',`podvig_sw200_dial_white_${st.handset}.svg`]);
+  for(const [i,entry] of downloads.entries()){
+    const d=parse(await entry.blob.text());
+    assert.equal(JSON.parse(d.getElementById('engineering_metadata').textContent).dialDesign,i===0?'black':'white');
+  }
+  set('useCurrentDials',false);
+  assert.ok(w.document.getElementById('hour_aligned_octagon'));
+  assert.ok(w.document.getElementById('silver_drone_counterweight'));
+  assert.equal(w.document.getElementById('legacyFinish').hidden,false);
+  set('dialFinish','sandwich');assert.ok(w.document.getElementById('dial_plate_33mm_sandwich_cutout'));
+  set('useCurrentDials',true);
+  assert.equal(w.document.getElementById('currentColor').value,'white');
+  assert.equal(w.document.getElementById('dial_plate_33mm_sandwich_cutout'),null);
+  assert.ok(w.document.getElementById('seconds_flag_counterweight'));
+  reset();
+});
+
+test('Moving the current dial date from 6 to 3 updates the numerals and matching factory layers',()=>{
+  reset();let st=api.getCurrentState();
+  const b6=parse(api.factorySVG(st,'B'));
+  assert.equal(b6.getElementById('current_hour_6'),null);
+  assert.ok(b6.getElementById('current_hour_3'));
+  const before=api.movementGeometry(st);
+  set('datePosition','90');st=api.getCurrentState();
+  const after=api.movementGeometry(st),b3=parse(api.factorySVG(st,'B'));
+  near(after.date.angle,90);
+  assert.deepEqual(before.feet,after.feet);
+  assert.deepEqual(numbers(after.date.path),[28.85,21,28.85,19,31.55,19,31.55,21]);
+  assert.equal(b3.getElementById('current_hour_3'),null);
+  assert.ok(b3.getElementById('current_hour_6'));
+  assert.equal(w.document.querySelector('#current_hour_3'),null);
+  assert.ok(w.document.querySelector('#current_hour_6'));
+  assert.equal(parse(api.factorySVG(st,'0')).getElementById('blank_date_aperture').getAttribute('d'),after.date.path);
+  const a=parse(api.factorySVG(st,'A')),c=parse(api.factorySVG(st,'C'));
+  assert.equal(a.querySelectorAll('[id^=current_minute_label_]').length,12);
+  for(const color of ['blue','yellow'])assert.equal(a.querySelector('#cliche_A_flag_'+color).children.length,1);
+  assert.equal(c.querySelectorAll('[id^=current_lume_pip_]').length,11);
+  assert.equal(parse(api.factorySVG(st,'0')).getElementById('logo_locating_pin_1').getAttribute('cy'),'12.7500');
+  assert.equal(parse(api.factorySVG(st,'0')).getElementById('sandwich_laser_cutouts'),null);
+  reset();
 });
