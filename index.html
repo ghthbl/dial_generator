@@ -229,6 +229,14 @@
           <option value="shield">Five-sided shield</option>
         </select>
       </div>
+      <div id="shieldSizeControls" class="section-fields" hidden>
+        <div class="row">
+          <label for="shieldMarkerSize">Shield size</label>
+          <output id="shieldMarkerSizeVal" class="val-badge" for="shieldMarkerSize">100%</output>
+        </div>
+        <input type="range" id="shieldMarkerSize" min="100" max="150" step="5" value="100" />
+      </div>
+      <label id="currentSixLume" class="checkbox-row"><input id="showSixLume" type="checkbox" checked /> Show 6 o’clock lume marker</label>
     </div>
     <div class="section">
       <div class="section-title"><span>Dial Size &amp; Movement Geometry</span></div>
@@ -967,11 +975,16 @@ function currentDialArtwork(st,g) {
     for(let m=h*5+1;m<=h*5+4;m++)track.push({id:'current_minute_tick_'+m,d:rotatedRectPath(CX,CY,14.34*k,r,.13,m*6)});
   }
   const pips=[];
+  const innerRadius = 13.26 * k;
+  const squareSize = .88 * k;
+  // Keep the shield tip fixed as it grows outward so it clears the hour numerals.
+  const shieldSize = squareSize * (st.shieldMarkerSize ?? 100) / 100;
   for (let hour = 1; hour <= 11; hour++) {
+    if (hour === 6 && st.showSixLume === false) continue;
     const angle = hour * 30;
     const d = st.lumeMarkerShape === 'shield' && hour !== 6
-      ? shieldLumePath(13.26 * k, 14.14 * k, .88 * k, angle)
-      : rotatedRectPath(CX, CY, 13.26 * k, 14.14 * k, .88 * k, angle);
+      ? shieldLumePath(innerRadius, innerRadius + shieldSize, shieldSize, angle)
+      : rotatedRectPath(CX, CY, innerRadius, 14.14 * k, squareSize, angle);
     pips.push({id: 'current_lume_pip_' + hour, d});
   }
   const flag=[
@@ -1574,6 +1587,7 @@ function getCurrentState(overrides={}) {
     movement: byId('movementSelect').value || 'sw200',
     currentDials: byId('useCurrentDials').checked, currentColor: byId('currentColor').value,
     lumeMarkerShape: byId('lumeMarkerShape').value,
+    shieldMarkerSize: numeric('shieldMarkerSize'), showSixLume: byId('showSixLume').checked,
     dialDiameter: numeric(byId('manualDiameterMode').checked?'manualDiameter':'dialDiameter'),
     crownAngle: crown==='custom'?numeric('crownAngle'):Number(crown),
     datePosition: date,
@@ -1630,7 +1644,9 @@ function updateStudio() {
   const st=getCurrentState(),g=movementGeometry(st),issues=engineeringIssues(st,g);
   updateDateControls(st,g);
   for(const id of ['legacyOctagon','legacyFinish','octagonTelemetry','dlFlatSvg','dlGradSvg','dlSandwichSvg'])byId(id).hidden=st.currentDials;
-  for(const id of ['currentPalette','currentLumeShape','dlBlackSvg','dlWhiteSvg'])byId(id).hidden=!st.currentDials;
+  for(const id of ['currentPalette','currentLumeShape','currentSixLume','dlBlackSvg','dlWhiteSvg'])byId(id).hidden=!st.currentDials;
+  byId('shieldSizeControls').hidden = !st.currentDials || st.lumeMarkerShape !== 'shield';
+  byId('shieldMarkerSizeVal').value = st.shieldMarkerSize + '%';
   byId('secondsLabel').textContent=st.currentDials?'Show Layer 10: Seconds Hand (Blue + Yellow Flag)':'Show Layer 10: Seconds Hand (Yellow + Silver Drone)';
   byId('guidesLabel').textContent=st.currentDials?'Show hour rays and date outline':'Show cyan hour rays and corridor calipers';
   byId('dlClicheA').textContent=st.currentDials?'Download Cliché A: Minute Track & Flag Masks SVG':'Download Cliché A: Octagon Track SVG';

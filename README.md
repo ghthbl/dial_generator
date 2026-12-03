@@ -14,7 +14,9 @@ The application is entirely inside [`index.html`](index.html). Open it directly 
 4. Pick any of the three hour/minute handset designs and a pose. The current black dial uses silver hands, the current white dial uses dark hands, and both use a slim seconds hand with a blue and yellow flag counterweight. The legacy dials keep the original yellow needle and drone counterweight.
 5. Download a layered presentation SVG, a closed-outline CAD SVG, or an individual factory plate.
 
-On the current black and white dials, choose **Five-sided shield** under **Lume markers · 1–5, 7–11**. The shields point toward the dial centre and carry through to the Cliché C lume mask. Squares are the default.
+On the current black and white dials, choose **Five-sided shield** under **Lume markers · 1–5, 7–11**. Use **Shield size** to enlarge the markers from 100% to 150% in width and height. The inward points stay in place as the shields grow toward the minute track. Squares are the default.
+
+Uncheck **Show 6 o’clock lume marker** to remove the small square at 6. This control works with either marker shape and leaves the 6 numeral or date aperture intact. Both controls apply to the preview, CAD SVGs and Cliché C lume mask.
 
 **Reset All to Spec** restores the current black dial, SW200-1, 6 o’clock date, and default handset settings.
 

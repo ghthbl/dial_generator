@@ -304,6 +304,53 @@ test('Shield option changes ten lume markers in the preview, CAD and factory mas
   assert.equal(api.getCurrentState().lumeMarkerShape, 'square');
 });
 
+test('Shield size and 6 o’clock marker visibility work independently in preview and exports',()=>{
+  reset();
+  const doc = w.document;
+  const path = id => doc.getElementById(id)?.getAttribute('d');
+  const shield = 'current_lume_pip_1';
+  const six = 'current_lume_pip_6';
+  const originalSix = path(six);
+  const square = path(shield);
+  assert.ok(doc.getElementById('shieldSizeControls').hidden);
+
+  set('lumeMarkerShape', 'shield');
+  assert.ok(!doc.getElementById('shieldSizeControls').hidden);
+  const standard = numbers(path(shield));
+  set('shieldMarkerSize', 150);
+  assert.equal(doc.getElementById('shieldMarkerSizeVal').value, '150%');
+  const enlarged = numbers(path(shield));
+  near(enlarged[6], standard[6]);
+  near(enlarged[7], standard[7]);
+  const width = coords => Math.hypot(coords[4] - coords[8], coords[5] - coords[9]);
+  near(width(enlarged), 1.5 * width(standard), .0002);
+  assert.equal(path(six), originalSix);
+
+  set('showSixLume', false);
+  assert.equal(path(six), undefined);
+  assert.ok(doc.getElementById('date_window_border'));
+  const largeShield = path(shield);
+  const cad = parse(api.buildCompleteSVG(api.getCurrentState({cadOutlineMode:true, currentColor:'white'})));
+  const mask = parse(api.factorySVG(api.getCurrentState(), 'C'));
+  assert.equal(cad.getElementById(shield).firstElementChild.getAttribute('d'), largeShield);
+  assert.equal(mask.getElementById(shield).getAttribute('d'), largeShield);
+  assert.equal(cad.getElementById(six), null);
+  assert.equal(mask.getElementById(six), null);
+  assert.equal(mask.querySelectorAll('[id^=current_lume_pip_]').length, 10);
+
+  set('lumeMarkerShape', 'square');
+  assert.ok(doc.getElementById('shieldSizeControls').hidden);
+  assert.equal(path(shield), square);
+  assert.equal(path(six), undefined);
+  set('datePosition', 'none');
+  assert.ok(doc.getElementById('current_hour_6'));
+  set('showSixLume', true);
+  assert.equal(path(six), originalSix);
+  reset();
+  assert.equal(api.getCurrentState().shieldMarkerSize, 100);
+  assert.equal(api.getCurrentState().showSixLume, true);
+});
+
 test('Moving the current dial date from 6 to 3 updates the numerals and matching factory layers',()=>{
   reset();let st=api.getCurrentState();
   const b6=parse(api.factorySVG(st,'B'));
